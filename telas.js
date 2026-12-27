@@ -335,7 +335,7 @@ async function analisaVoz(u8) {
   const s = a.getChannelData(0), n = Math.round(a.sampleRate * .05), q = []; let pico = 0, cheio = 0;
   for (let i = 0; i + n <= s.length; i += n) { let e = 0; for (let j = i; j < i + n; j++) { const v = Math.abs(s[j]); e += v * v; if (v > pico) pico = v; if (v > .985) cheio++; } q.push(Math.sqrt(e / n)); }
   const db = v => 20 * Math.log10(Math.max(v, 1e-5)), o = [...q].sort((x, y) => x - y), fundo = db(o[Math.floor(o.length * .08)] || 0), alto = db(o[Math.floor(o.length * .9)] || 0), corte = Math.max(alto - 22, -50), falando = q.filter(v => db(v) > corte).length * .05, dur = a.duration, notas = []; let serve = 2;
-  if (dur < 3 || falando < 2) { serve = 0; notas.push('Curta demais: precisa de pelo menos 3 segundos de fala.'); } else if (falando < 20) { serve = 1; notas.push('Curta. Para clonar bem, grave de 30 segundos a 2 minutos.'); }
+  if (dur < 3 || falando < 2) { serve = 0; notas.push('Curta demais: precisa de pelo menos 3 segundos de fala.'); } else if (falando < 15) { serve = 1; notas.push('Curta. Para clonar bem, grave uns 30 segundos.'); }
   if (db(pico) < -45) { serve = 0; notas.push('Está quase muda.'); } else if (alto < -32) { serve = Math.min(serve, 1); notas.push('Volume baixo. Fale mais perto do microfone.'); }
   if (cheio / s.length > .0005) { serve = Math.min(serve, 1); notas.push('O som estoura em alguns pontos. Fale um pouco mais longe.'); }
   if (serve && alto - fundo < 18) { serve = Math.min(serve, 1); notas.push('Tem barulho no fundo. Grave num lugar mais quieto.'); } if (serve && falando / dur < .4) { serve = Math.min(serve, 1); notas.push('Tem muito silêncio no meio.'); }

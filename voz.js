@@ -13,17 +13,19 @@ const Voz = (() => {
       conta({ fase: 'abrindo' }); await pede('abre', { base: new URL('.', location.href).href.split('#')[0], modelo: Voz.modelo, nucleos: NUC }); loc.poe('baixou-voz', '1'); conta({ fase: '' });
     })().catch(e => { fecha(); throw e; });
   }
-  // o melhor pedaço da gravação: até 12 segundos, começando e terminando perto de uma pausa, com mais fala dentro
+  // o melhor pedaço da gravação: até 24 segundos, começando e terminando perto de uma pausa, com mais fala dentro
   async function amostra(u8) {
     const a = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(u8.slice().buffer), o = new OfflineAudioContext(1, Math.max(1, Math.ceil(a.duration * 24000)), 24000), s = o.createBufferSource(); s.buffer = a; s.connect(o.destination); s.start(); const x = (await o.startRendering()).getChannelData(0);
-    const q = 1200, e = []; for (let i = 0; i + q <= x.length; i += q) { let v = 0; for (let j = i; j < i + q; j++) v += x[j] * x[j]; e.push(Math.sqrt(v / q)); } const topo = [...e].sort((p, r) => r - p)[Math.floor(e.length * .1)] || 1, fala = e.map(v => v > topo * .08 ? 1 : 0), J = 240; let ini = 0;
+    const q = 1200, e = []; for (let i = 0; i + q <= x.length; i += q) { let v = 0; for (let j = i; j < i + q; j++) v += x[j] * x[j]; e.push(Math.sqrt(v / q)); } const topo = [...e].sort((p, r) => r - p)[Math.floor(e.length * .1)] || 1, fala = e.map(v => v > topo * .08 ? 1 : 0), J = 480; let ini = 0;
     if (e.length > J) { let best = -1; for (let i = 0; i + J <= e.length; i++) { if (i && fala[i - 1]) continue; const t = fala.slice(i, i + J).reduce((p, r) => p + r, 0); if (t > best) { best = t; ini = i; } } }
     let fim = Math.min(e.length, ini + J); if (fim < e.length) for (let k = fim; k > fim - 60; k--) if (!fala[k - 1]) { fim = k; break; }
-    const r = x.slice(ini * q, fim * q); let pico = 0; for (const v of r) pico = Math.max(pico, Math.abs(v)); if (pico > 0) for (let i = 0; i < r.length; i++) r[i] *= Math.min(4, .85 / pico); return r;
+    let r = x.slice(ini * q, fim * q); { // termina como o modelo aprendeu: na última fala, com uma pausa de 80 ms. Sem isso a frase começa com barulho ou palavra errada
+      const Q = 480, d = []; for (let i = 0; i + Q <= r.length; i += Q) { let v = 0; for (let j = i; j < i + Q; j++) v += r[j] * r[j]; d.push(v / Q); } const piso = Math.max(...d) / 3162; let u = d.length; while (u > 1 && d[u - 1] <= piso) u--; const n = u * Q, y = new Float32Array(n + 1920); y.set(r.subarray(0, n)); for (let i = 0; i < Q; i++) y[n - Q + i] *= 1 - i / (Q - 1); r = y; }
+    let pico = 0; for (const v of r) pico = Math.max(pico, Math.abs(v)); if (pico > 0) for (let i = 0; i < r.length; i++) r[i] *= Math.min(4, .85 / pico); return r;
   }
   async function prepara(arq) { // devolve o nome da voz já pronta para falar
-    const v = P.W.get(arq); if (!v?.b) throw new Error('cx:Falta a gravação ' + arq.split('/').pop() + '.'); const h = v.h ?? await marca(v.t, true); await abre(); let emb = await bd.le('voz:' + h);
-    if (!emb) { await traz([h], true); conta({ fase: 'copiando' }); const pcm = await amostra(deB64(P.textos.get(h).t)); if (pcm.length < 48000) throw new Error('cx:A gravação é curta demais para copiar a voz.'); emb = await pede('codifica', { pcm }, [pcm.buffer]); await bd.poe('voz:' + h, emb); }
+    const v = P.W.get(arq); if (!v?.b) throw new Error('cx:Falta a gravação ' + arq.split('/').pop() + '.'); const h = v.h ?? await marca(v.t, true); await abre(); let emb = await bd.le('voz2:' + h);
+    if (!emb) { await traz([h], true); conta({ fase: 'copiando' }); const pcm = await amostra(deB64(P.textos.get(h).t)); if (pcm.length < 48000) throw new Error('cx:A gravação é curta demais para copiar a voz.'); emb = await pede('codifica', { pcm }, [pcm.buffer]); await bd.poe('voz2:' + h, emb); }
     await pede('voz', { ref: h, emb }); conta({ fase: '' }); return h;
   }
   const buffer = (pcm, t) => { const b = ctx.createBuffer(1, pcm.length, 24000); b.copyToChannel(pcm, 0); const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(t); tocando.push(s); s.onended = () => tocando = tocando.filter(z => z !== s); return b.duration; };
