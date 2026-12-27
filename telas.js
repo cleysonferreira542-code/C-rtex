@@ -136,8 +136,13 @@ async function roda(x) {
   if (rodando) return avisa('Já tem um código rodando. Pare ele primeiro.'); let ent = []; const t = P.W.get(x).t;
   if (/\.py$/.test(x) && /\binput\s*\(/.test(t)) { ent = await new Promise(r => { if (D.open) D.close(); dlgFim = r; dlg(`<form id="fent"><h2>Este código faz perguntas</h2><label class="r">Escreva as respostas, uma por linha<textarea class="c" id="ent" rows="4"></textarea></label><div class="fimd">${FECHA}<button class="b p">Rodar</button></div></form>`); $('fent').onsubmit = e => { e.preventDefault(); const l = $('ent').value.split('\n'); dlgFim = null; D.close(); r(l); }; }); if (!ent) return; }
   P.con = 'saida'; log('m', 'Rodando ' + x); const b = () => $('frodar'); if (b()) b().innerHTML = svg('M6 6h12v12H6z') + 'Parar';
-  const r = await executa(x, soTexto(P.W), ent, d => log('', d), d => { if (d) avisa(d, 60000); else $('avisos').innerHTML = ''; }); $('avisos').innerHTML = ''; if (b()) b().innerHTML = svg('M7 4l13 8-13 8z') + 'Rodar';
-  if (r.ok) log('ok', 'Terminou sem erro'); else { log(r.parado ? 'at' : 'er', (r.linha ? `Linha ${r.linha}: ` : '') + r.erro); if (r.linha && P.at === x) Editor.linha(r.linha); }
+  const pid = P.id, antes = soTexto(P.W), r = await executa(x, antes, ent, d => log('', d), d => { if (d) avisa(d, 60000); else $('avisos').innerHTML = ''; }); $('avisos').innerHTML = ''; if (b()) b().innerHTML = svg('M7 4l13 8-13 8z') + 'Rodar';
+  if (r.ok) { log('ok', 'Terminou sem erro'); if (P.id === pid) await guardaRodada(r.guardou, antes); } else { log(r.parado ? 'at' : 'er', (r.linha ? `Linha ${r.linha}: ` : '') + r.erro); if (r.linha && P.at === x) Editor.linha(r.linha); }
+}
+async function guardaRodada(g, antes) { // o que o programa aprendeu no Rodar entra na parte da pessoa
+  if (!dev() || !g || typeof g !== 'object') return; const foi = [];
+  for (const [x, t] of Object.entries(g).slice(0, 40)) { if (!/^(memorias|personalidade)\/[\p{L}\d _.-]{1,90}\.(md|json|jsonl|txt)$/u.test(x) || typeof t !== 'string' || t.length > 400000 || P.W.get(x)?.t !== antes[x]) continue; if (SEGREDO.test(t)) { log('at', `${x} parece ter uma chave secreta. Não guardei.`); continue; } if (/\.json$/.test(x)) { try { JSON.parse(t); } catch { continue; } } P.W.set(x, { t: limpa(t) }); foi.push(x); }
+  if (!foi.length) return; mexeu(); log('ok', 'Guardei o que ela aprendeu: ' + foi.join(', ')); if (!await salva(false, true)) log('at', 'Ainda não consegui mandar para a nuvem. Está guardado neste PC.');
 }
 async function vePagina(x) {
   if (!$('ver').hidden) return divide(0); let h = x; if (/\.css$/.test(x)) { h = [...P.W.keys()].find(k => /\.html$/.test(k) && P.W.get(k).t.includes(x.split('/').pop())); if (!h) return avisa('Nenhuma tela usa este estilo ainda.'); }

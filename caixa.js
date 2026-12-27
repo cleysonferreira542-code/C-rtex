@@ -12,6 +12,7 @@ onmessage = async e => {
   try {
     if (!py) { postMessage(['fase', 'Abrindo o Python...']); const m = await import(casa + 'pyodide.mjs'); py = await m.loadPyodide({ indexURL: casa, stdLibURL: casa + 'python_stdlib.zip' });
       py.setStdout({ batched: poe }); py.setStderr({ batched: poe }); py.setStdin({ stdin: () => { solta(); const l = linhas.shift(); if (l === undefined) return null; poe('> ' + l); return l; } }); }
+    await py.runPythonAsync("import shutil, os; os.chdir('/'); shutil.rmtree('/projeto', ignore_errors=True)"); // começa limpo: nada de outra rodada ou de outro projeto
     for (const [x, t] of Object.entries(arquivos)) { const p = '/projeto/' + x, d = p.slice(0, p.lastIndexOf('/')); py.FS.mkdirTree(d); py.FS.writeFile(p, t); }
     postMessage(['fase', '']);
     py.globals.set('_arq', '/projeto/' + arq);
@@ -23,7 +24,10 @@ sys.path[:] = [os.path.dirname(_arq), '/projeto'] + [p for p in sys.path if not 
 \`);
     const g = py.toPy({ __name__: '__main__', __file__: '/projeto/' + arq });
     try { await py.runPythonAsync(arquivos[arq], { globals: g, filename: arq }); } finally { g.destroy(); }
-    solta(); postMessage(['fim', { ok: 1 }]);
+    solta(); const guardou = {}; // o que o programa aprendeu volta para o projeto
+    for (const p of ['memorias', 'personalidade']) { let l = []; try { l = py.FS.readdir('/projeto/' + p); } catch { continue; }
+      for (const n of l) if (/\\.(md|json|jsonl|txt)$/.test(n)) { const t = py.FS.readFile('/projeto/' + p + '/' + n, { encoding: 'utf8' }); if (t !== arquivos[p + '/' + n]) guardou[p + '/' + n] = t; } }
+    postMessage(['fim', { ok: 1, guardou }]);
   } catch (x) {
     solta(); const m = String(x.message || x), ls = m.trim().split('\\n'), esc = arq.replace(/[.*+?^$()|[\\]{}\\\\]/g, '\\\\$&'), a = [...m.matchAll(new RegExp('File "[^"]*' + esc + '", line (\\\\d+)', 'g'))].at(-1);
     let f = ls.at(-1); if (/^ModuleNotFoundError/.test(f)) f += '\\nEsse módulo não vem no Python do navegador. Ele pode funcionar depois, no servidor.'; if (/^EOFError/.test(f)) f = 'O código pediu uma resposta com input() e não tinha mais nenhuma.';
