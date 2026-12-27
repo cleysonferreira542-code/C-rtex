@@ -1,16 +1,16 @@
 'use strict';
 /* CORTEX - fala com voz clonada: prepara a gravação, lê o texto em português e toca frase por frase */
 const Voz = (() => {
-  let w = null, n = 0, pronto = null, ctx = null, tocando = [], vez = 0, situacao = { fase: '' }; const espera = new Map();
+  let w = null, n = 0, pronto = null, ctx = null, tocando = [], vez = 0, situacao = { fase: '' }, fila = Promise.resolve(), ritmo = 0; const espera = new Map(), falas = new Map(), forte = () => loc.le('voz-forte') === '1';
   const NUC = Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
   const conta = o => { situacao = o; motorTela(); };
   const pede = (f, d, tr) => new Promise((ok, x) => { espera.set(++n, [ok, x]); w.postMessage({ id: n, f, d }, tr || []); });
-  function fecha(m = 'A voz foi desligada.') { w?.terminate(); w = null; pronto = null; for (const [, x] of espera.values()) x(new Error(m)); espera.clear(); conta({ fase: '' }); }
+  function fecha(m = 'A voz foi desligada.') { w?.terminate(); w = null; pronto = null; for (const [, x] of espera.values()) x(new Error(m)); espera.clear(); largaTudo(true); fila = Promise.resolve(); conta({ fase: '' }); }
   async function abre() {
     return pronto ??= (async () => {
       w = new Worker('voz-motor.js', { type: 'module' }); w.onerror = e => { e.preventDefault(); fecha('O programa de voz não abriu.'); };
       w.onmessage = ({ data: m }) => { if (m.t === 'passo') return conta({ fase: m.cache ? 'abrindo' : 'baixando', pct: m.pct }); const e = espera.get(m.id); espera.delete(m.id); if (e) m.erro ? e[1](new Error(m.erro)) : e[0](m.r); };
-      conta({ fase: 'abrindo' }); await pede('abre', { base: new URL('.', location.href).href.split('#')[0], modelo: Voz.modelo, nucleos: NUC }); loc.poe('baixou-voz', '1'); conta({ fase: '' });
+      conta({ fase: 'abrindo' }); await pede('abre', { base: new URL('.', location.href).href.split('#')[0], modelo: Voz.modelo, nucleos: NUC, forte: forte() }); loc.poe('baixou-voz' + (forte() ? '2' : ''), '1'); conta({ fase: '' });
     })().catch(e => { fecha(); throw e; });
   }
   // o melhor pedaço da gravação: até 24 segundos, começando e terminando perto de uma pausa, com mais fala dentro
@@ -24,20 +24,42 @@ const Voz = (() => {
     let pico = 0; for (const v of r) pico = Math.max(pico, Math.abs(v)); if (pico > 0) for (let i = 0; i < r.length; i++) r[i] *= Math.min(4, .85 / pico); return r;
   }
   async function prepara(arq) { // devolve o nome da voz já pronta para falar
-    const v = P.W.get(arq); if (!v?.b) throw new Error('cx:Falta a gravação ' + arq.split('/').pop() + '.'); const h = v.h ?? await marca(v.t, true); await abre(); let emb = await bd.le('voz2:' + h);
-    if (!emb) { await traz([h], true); conta({ fase: 'copiando' }); const pcm = await amostra(deB64(P.textos.get(h).t)); if (pcm.length < 48000) throw new Error('cx:A gravação é curta demais para copiar a voz.'); emb = await pede('codifica', { pcm }, [pcm.buffer]); await bd.poe('voz2:' + h, emb); }
+    const v = P.W.get(arq); if (!v?.b) throw new Error('cx:Falta a gravação ' + arq.split('/').pop() + '.'); const h = v.h ?? await marca(v.t, true); await abre(); let emb = await bd.le((forte() ? 'voz2f:' : 'voz2:') + h);
+    if (!emb) { await traz([h], true); conta({ fase: 'copiando' }); const pcm = await amostra(deB64(P.textos.get(h).t)); if (pcm.length < 48000) throw new Error('cx:A gravação é curta demais para copiar a voz.'); emb = await pede('codifica', { pcm }, [pcm.buffer]); await bd.poe((forte() ? 'voz2f:' : 'voz2:') + h, emb); }
     await pede('voz', { ref: h, emb }); conta({ fase: '' }); return h;
   }
   const buffer = (pcm, t) => { const b = ctx.createBuffer(1, pcm.length, 24000); b.copyToChannel(pcm, 0); const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(t); tocando.push(s); s.onended = () => tocando = tocando.filter(z => z !== s); return b.duration; };
-  async function fala(texto, arq) {
-    para(); const eu_ = ++vez; ctx ??= new AudioContext(); ctx.resume(); const fr = frases(texto); if (!fr.length) return; let ate = 0, total = 0, ms = 0;
-    try {
-      const ref = await prepara(arq); for (const f of fr) { if (eu_ !== vez) return; if (ate <= ctx.currentTime) conta({ fase: 'falando' }); const r = await pede('fala', { ref, texto: f }); if (eu_ !== vez) return; if (!r.pcm.length || !Number.isFinite(r.pcm[r.pcm.length >> 1])) throw new Error('A voz saiu vazia.'); const t = Math.max(ctx.currentTime + .06, ate); ate = t + buffer(r.pcm, t) + .18; total += r.pcm.length / 24000; ms += r.ms; conta({ fase: '' }); }
-      Voz.ritmo = total / (ms / 1000); while (eu_ === vez && ctx.currentTime < ate) await new Promise(r => setTimeout(r, 120));
-    } finally { if (eu_ === vez) conta({ fase: '' }); }
+  // ---- cada fala é gerada uma vez, guardada, e toca na hora quando a pessoa clica
+  const chave = (texto, arq) => arq + '\n' + (P.W.get(arq)?.h || P.W.get(arq)?.t?.length) + '\n' + texto;
+  function largaTudo(todas) { for (const [k, g] of falas) if (todas || !g.fim) { g.morto = 1; falas.delete(k); g.avisa(); } }
+  function gera(texto, arq) {
+    const k = chave(texto, arq), ja = falas.get(k); if (ja && !ja.erro) return ja;
+    const g = { fr: frases(texto), sons: [], fim: 0, morto: 0, erro: null, ouve: new Set(), avisa() { for (const f of [...g.ouve]) f(g); } }; falas.set(k, g); while (falas.size > 8) { const [v, x] = falas.entries().next().value; x.morto = 1; falas.delete(v); }
+    fila = fila.then(async () => {
+      if (g.morto) return; try {
+        const ref = await prepara(arq); for (const f of g.fr) { if (g.morto) return; const r = await pede('fala', { ref, texto: f }); if (g.morto) return; if (!r.pcm.length || !Number.isFinite(r.pcm[r.pcm.length >> 1])) throw new Error('A voz saiu vazia.'); g.sons.push(r.pcm); const v = r.pcm.length / 24 / Math.max(1, r.ms); ritmo = ritmo ? ritmo * .6 + v * .4 : v; g.avisa(); }
+        g.fim = 1;
+      } catch (x) { g.erro = x; if (falas.get(k) === g) falas.delete(k); } g.avisa();
+    }); return g;
   }
-  function para() { vez++; for (const s of tocando) { try { s.stop(); } catch { /* já parou */ } } tocando = []; if (pronto && w) pede('para').catch(() => 0); window.speechSynthesis?.cancel(); }
-  return { fala, para, fecha, prepara, get situacao() { return situacao; }, get aberto() { return !!w; } };
+  // dá para tocar sem engasgar? Sim se acabou, ou se este PC gera mais rápido do que a fala toca
+  const podeTocar = g => !!g && (!!g.fim || (g.sons.length > 0 && ritmo > 1.25));
+  async function fala(texto, arq) {
+    para(); const eu_ = ++vez, antes = falas.get(chave(texto, arq)); if (!antes) largaTudo(); ctx ??= new AudioContext(); ctx.resume(); const g = gera(texto, arq); if (!g.fr.length) return; let ate = 0;
+    try {
+      for (let i = 0; ; i++) {
+        while (eu_ === vez && !g.morto && !g.erro && !g.fim && g.sons.length <= i) { if (ate <= ctx.currentTime && !situacao.fase) conta({ fase: 'falando' }); await new Promise(r => { const f = () => { g.ouve.delete(f); clearTimeout(z); r(); }, z = setTimeout(f, 400); g.ouve.add(f); }); }
+        if (eu_ !== vez || g.morto) return; if (g.sons.length <= i) { if (g.erro) throw g.erro; break; }
+        if (situacao.fase === 'falando') conta({ fase: '' }); const t = Math.max(ctx.currentTime + .06, ate); ate = t + buffer(g.sons[i], t) + .18;
+      }
+      Voz.ritmo = ritmo; while (eu_ === vez && ctx.currentTime < ate) await new Promise(r => setTimeout(r, 120));
+    } finally { if (eu_ === vez && situacao.fase === 'falando') conta({ fase: '' }); }
+  }
+  function para() { vez++; for (const s of tocando) { try { s.stop(); } catch { /* já parou */ } } tocando = []; window.speechSynthesis?.cancel(); }
+  function solta() { largaTudo(); if (pronto && w) pede('para').catch(() => 0); } // uma pergunta nova não espera a fala antiga ficar pronta
+  function esquece(arq) { for (const [k, g] of falas) if (k.startsWith(arq + '\n')) { g.morto = 1; falas.delete(k); } }
+  const aquece = arq => { fila = fila.then(() => prepara(arq)).catch(() => 0); };
+  return { fala, para, fecha, prepara, gera, podeTocar, solta, aquece, esquece, forte, baixada: () => !!loc.le('baixou-voz' + (forte() ? '2' : '')), estado: (t, a) => falas.get(chave(t, a)), get situacao() { return situacao; }, get aberto() { return !!w; } };
 })();
 
 /* ---- o modelo lê o que está escrito: números, símbolos e abreviações viram palavras ---- */

@@ -60,7 +60,7 @@ const D = $('dlg'); let dlgFim = null;
 function dlg(h, grande) { D.className = grande ? 'g' : ''; D.innerHTML = h; if (!D.open) D.showModal(); }
 const FECHA = '<button class="b" type="button" data-fecha>Fechar</button>', G = '<div style="display:grid;gap:13px">';
 D.addEventListener('click', e => { if (e.target === D && !D.querySelector('form')) D.close(); }); // clicar fora fecha
-D.addEventListener('close', () => { const f = dlgFim; dlgFim = null; f?.(null); });
+D.addEventListener('close', () => { if (D.open) return; /* já abriu outra caixa: o aviso de fechar é da anterior */ const f = dlgFim; dlgFim = null; f?.(null); });
 function pergunta(titulo, texto, sim) {
   return new Promise(r => { if (D.open) D.close(); dlgFim = r; dlg(`${G}<h2>${E(titulo)}</h2><p class="m">${E(texto)}</p><div class="fimd"><button class="b" data-fecha>Cancelar</button><button class="b p" id="dsim">${E(sim)}</button></div></div>`); $('dsim').onclick = () => { dlgFim = null; D.close(); r(true); }; });
 }
@@ -234,7 +234,7 @@ async function terminar() {
   const M = await manifesto(), c = mudancas(P.baseM, M), ras = P.ras.filter(r => r.para === eu).length, h = await rpc('historico', { p: P.id }).catch(() => ({ meus: [] }));
   if (!c.total) return avisa('Você ainda não mudou nada nesta versão');
   const li = (l, cor, t) => l.map(x => `<div><span>${E(x)}</span><span class="${cor}">${t}</span></div>`).join('');
-  dlg(`${G}<h2>Salvar e terminei</h2><p>Isto entra no projeto: <b>${E(resumo(c))}</b></p><div class="lista" style="max-height:30vh">${li(c.n, 'cor-ok', 'novo')}${li(c.m, 'cor-at', 'mudou')}${li(c.a, 'cor-er', 'apagado')}</div>${ras ? `<p class="recado">${plural(ras, 'rascunho seu ainda espera', 'rascunhos seus ainda esperam')} aprovação e ${ras > 1 ? 'ficam' : 'fica'} para a próxima versão.</p>` : ''}<p class="m">Quando todos terminarem, o Cortex junta sozinho e avisa.</p><div class="fimd">${h.meus.length > 1 ? '<button class="b" id="outro" style="margin-right:auto">Usar outro salvamento</button>' : ''}${FECHA}<button class="b p" id="tsim">Salvar e terminei</button></div></div>`);
+  dlg(`${G}<h2>Salvar e terminei minha parte</h2><p>Isto entra no projeto: <b>${E(resumo(c))}</b></p><div class="lista" style="max-height:30vh">${li(c.n, 'cor-ok', 'novo')}${li(c.m, 'cor-at', 'mudou')}${li(c.a, 'cor-er', 'apagado')}</div>${ras ? `<p class="recado">${plural(ras, 'rascunho seu ainda espera', 'rascunhos seus ainda esperam')} aprovação e ${ras > 1 ? 'ficam' : 'fica'} para a próxima versão.</p>` : ''}<p class="m">Quando todos terminarem, o Cortex junta sozinho e avisa.</p><div class="fimd">${h.meus.length > 1 ? '<button class="b" id="outro" style="margin-right:auto">Usar outro salvamento</button>' : ''}${FECHA}<button class="b p" id="tsim">Salvar e terminei minha parte</button></div></div>`);
   $('tsim').onclick = async () => { D.close(); await salva(true); }; if ($('outro')) $('outro').onclick = () => historico('meus');
 }
 async function historico(aba = 'versoes') {
@@ -353,5 +353,5 @@ async function pulsaAbre() {
   if (q) { const m = await rpc('manifesto', { p: id, parte: eu }); P.base = m.base; P.baseM = await versao(m.base); P.minha = m.arquivos; P.sid = m.sid; } else { P.base = e.versao; P.baseM = P.minha = await versao(e.versao); }
   P.W = await monta(P.minha);
   const r = await bd.le('r:' + eu + id); // o que ficou sem salvar neste PC
-  if (r?.f?.length) { const M = { ...r.minha }; for (const [x, v] of r.f) if (v) M[x] = v.t != null ? await marca(v.t, v.b) : v.h; else delete M[x]; const j = await aplica(r.minha, P.minha, M, eu, 'pc'); for (const c of j.conf) if (c.n) j.M[c.x] = c.n; P.W = await monta(j.M); if (sujos().length) { log('at', 'Recuperei o que você não tinha salvado: ' + sujos().join(', ')); avisa('Recuperei o que você não tinha salvado', 5000); } }
+  if (r?.f?.length) { const M = { ...r.minha }; for (const [x, v] of r.f) if (v) M[x] = v.t != null ? await marca(v.t, v.b) : v.h; else delete M[x]; const j = await aplica(r.minha, P.minha, M, eu, 'pc'); for (const c of j.conf) if (c.n) j.M[c.x] = c.n; P.W = await monta(j.M); const volta = sujos().filter(x => P.W.has(x)); if (volta.length) { log('at', 'Recuperei o que você não tinha salvado: ' + volta.join(', ')); avisa('Recuperei o que você não tinha salvado', 5000); } /* o que foi apagado continua apagado, sem aviso */ }
 }
