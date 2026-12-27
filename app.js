@@ -207,7 +207,7 @@ function rodaTestes() {
 /* ================= salvar ================= */
 let tRasc = 0;
 function guardaPC() { clearTimeout(tRasc); const p = P; tRasc = setTimeout(async () => { if (P !== p || !p.id) return; const l = sujos(); if (!l.length) return bd.tira('r:' + eu + p.id); bd.poe('r:' + eu + p.id, { base: p.base, minha: p.minha, f: l.map(x => [x, p.W.get(x) ? { t: p.W.get(x).t, b: p.W.get(x).b, h: p.W.get(x).h } : null]) }); }, 700); }
-async function salva(pronto = false) {
+async function salva(pronto = false, quieto = false) {
   if (!P.id || !edita() || P.salvando) return false; const id = P.id; P.salvando = 1; est();
   try {
     const ruim = [...P.W].find(([x, v]) => !v.b && v.t != null && mudou(x) && SEGREDO.test(v.t)); if (ruim) throw new Error(`cx:${ruim[0]} parece ter uma chave secreta. Tire ela antes de salvar.`);
@@ -224,7 +224,7 @@ async function salva(pronto = false) {
     }
     if (P.id !== id) return false;
     P.minha = M; P.sid = r.sid; guardaPC(); log('m', (r.pronto ? 'Salvo e terminado: ' : 'Salvo na sua parte: ') + resumo(c)); P.res = [];
-    const bk = await backup(true); avisa(bk || 'Salvo!', 3600); await pulso(); if (P.chat.length) recarregaChat(); return true;
+    const bk = await backup(true); avisa(bk || 'Salvo!', 3600); await pulso(); if (P.chat.length && !quieto) recarregaChat(); return true;
   } catch (x) { avisa(traduz(x), 6000); log('er', 'Não salvou: ' + traduz(x) + ' O que você fez continua guardado neste PC.'); return false; }
   finally { P.salvando = 0; est(); arv(); abas(); }
 }
@@ -276,10 +276,12 @@ function telaBaixar() {
 /* ================= pulso: o que mudou na equipe ================= */
 let tPulso = 0, pulsando = null;
 function pulso() { return pulsando ??= pulsa().finally(() => pulsando = null); }
+// o treino desta pessoa fica em e.treino; os dos outros continuam em e.treinos
+const meuTreino = e => { e.treinos ??= e.treino ? [e.treino] : []; e.treino = e.treinos.find(t => t.por === eu) || null; return e; };
 async function pulsa() {
   const id = P.id; if (!id) return; clearTimeout(tPulso);
   try {
-    const e = await rpc('estado', { p: id }); if (P.id !== id) return; const velho = P.e; P.e = e; P.off = 0;
+    const e = meuTreino(await rpc('estado', { p: id })); if (P.id !== id) return; const velho = P.e; P.e = e; P.off = 0;
     if (P.sid != null && !e.partes.some(q => q.u === eu)) P.sid = null;
     if (velho && e.versao > velho.versao) { log('ok', `${e.nome} versão ${e.versao} pronta! Já pode testar.`); }
     if (e.versao > P.base && !e.partes.some(q => q.u === eu) && !P.salvando) await avanca(e.versao);
@@ -290,7 +292,7 @@ async function pulsa() {
     if (JSON.stringify(velho?.niveis) !== JSON.stringify(e.niveis) && P.m === 'treinar') direita();
     if (!!velho?.treino !== !!e.treino || velho?.treino?.estado !== e.treino?.estado) { if (P.tt === 'tempo') esquerda(); } else pintaTreino();
     if (e.faltam.length || !e.partes.some(q => q.pronto)) P.conf = P.falha = null;
-    presenca(); buscaFotos(); gente(); props(); est(); fontes(); tentaJuntar(); ajuda();
+    presenca(); buscaFotos(); gente(); props(); areas(); est(); fontes(); tentaJuntar(); ajuda();
   } catch (x) {
     if (P.id !== id) return; if (/Você não está nesse projeto/.test(x?.message)) { avisa('Esse projeto não está mais disponível para você.', 6000); return projetos(); }
     P.off = 1; est(); if (!P.e) throw x;
@@ -308,7 +310,7 @@ async function avanca(n) {
 /* ================= telas de entrada ================= */
 const LOGO = '<div class="marca"><svg viewBox="0 0 32 32" fill="none" stroke="#4a9eff" stroke-width="2.600" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l11 6.500v13L16 29 5 22.500v-13z"/><path d="M16 11v10M11.500 13.500l9 5M20.500 13.500l-9 5" stroke="#e8ecf3" stroke-linecap="round"/></svg>Cortex</div>';
 function telaLogin(m = 'entrar', recado = '') {
-  P = NOVO(); clearTimeout(tPulso); ajuda(); $('jan').hidden = true; $('tela').hidden = false;
+  P = NOVO(); clearTimeout(tPulso); ajuda(); if (!ajudando) window.Motor?.desliga(); $('tela').hidden = false;
   const T = { entrar: ['Entrar', 'Entrar'], criar: ['Criar conta', 'Criar conta'], esqueci: ['Esqueci a senha', 'Mandar e-mail'], nova: ['Escolha uma senha nova', 'Salvar senha'] }[m];
   $('tela').innerHTML = `<div class="cx">${LOGO}<h1>${T[0]}</h1><p class="recado">${E(recado)}</p><form id="flog">${m === 'criar' ? '<label class="r">Seu nome<input class="c" name="nome" required maxlength="40" autocomplete="nickname"></label>' : ''}${m !== 'nova' ? '<label class="r">E-mail<input class="c" name="email" type="email" required autocomplete="email"></label>' : ''}${m !== 'esqueci' ? `<label class="r">Senha<input class="c" name="senha" type="password" required minlength="${m === 'entrar' ? 1 : 8}" autocomplete="${m === 'entrar' ? 'current' : 'new'}-password"></label>` : ''}<p class="er" role="alert" id="elog"></p><button class="b p">${T[1]}</button></form><div class="lin">${m === 'entrar' ? '<button class="link" data-l="criar">Ainda não tenho conta</button><button class="link" data-l="esqueci">Esqueci a senha</button>' : m !== 'nova' ? '<button class="link" data-l="entrar">Já tenho conta</button>' : ''}</div></div>`;
   $('tela').querySelectorAll('[data-l]').forEach(b => b.onclick = () => telaLogin(b.dataset.l));
@@ -325,7 +327,7 @@ function telaLogin(m = 'entrar', recado = '') {
 }
 async function projetos() {
   if (P.id && sujos().length && !P.salvando) await salva();
-  saiu(); P = NOVO(); clearTimeout(tPulso); ajuda(); $('jan').hidden = true; $('tela').hidden = false; location.hash = '';
+  saiu(); P = NOVO(); clearTimeout(tPulso); ajuda(); if (!ajudando) window.Motor?.desliga(); $('tela').hidden = false; location.hash = '';
   const u = (await sb.auth.getSession()).data.session?.user; if (!u) return telaLogin(); eu = u.id;
   try { perfil = await rpc('eu', { meu_nome: u.user_metadata?.nome || u.email.split('@')[0] }); }
   catch (x) { $('tela').innerHTML = `<div class="cx">${LOGO}<p class="recado er">${E(traduz(x))}</p><div class="lin"><button class="b p" id="dn">Tentar de novo</button><button class="b" id="sair">Sair</button></div></div>`; $('dn').onclick = projetos; $('sair').onclick = sair; return; }
@@ -346,7 +348,7 @@ async function abreProjeto(id) {
   } catch (x) { if (P !== p) return; $('tela').innerHTML = `<div class="cx">${LOGO}<p class="recado er">${E(traduz(x))}</p><button class="b p" id="dn">Voltar</button></div>`; $('dn').onclick = projetos; }
 }
 async function pulsaAbre() {
-  const id = P.id, e = await rpc('estado', { p: id }), q = e.partes.find(x => x.u === eu); P.e = e;
+  const id = P.id, e = meuTreino(await rpc('estado', { p: id })), q = e.partes.find(x => x.u === eu); P.e = e;
   if (q) { const m = await rpc('manifesto', { p: id, parte: eu }); P.base = m.base; P.baseM = await versao(m.base); P.minha = m.arquivos; P.sid = m.sid; } else { P.base = e.versao; P.baseM = P.minha = await versao(e.versao); }
   P.W = await monta(P.minha);
   const r = await bd.le('r:' + eu + id); // o que ficou sem salvar neste PC
