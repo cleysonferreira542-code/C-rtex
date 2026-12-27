@@ -310,7 +310,7 @@ async function avanca(n) {
 /* ================= telas de entrada ================= */
 const LOGO = '<div class="marca"><svg viewBox="0 0 32 32" fill="none" stroke="#4a9eff" stroke-width="2.600" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l11 6.500v13L16 29 5 22.500v-13z"/><path d="M16 11v10M11.500 13.500l9 5M20.500 13.500l-9 5" stroke="#e8ecf3" stroke-linecap="round"/></svg>Cortex</div>';
 function telaLogin(m = 'entrar', recado = '') {
-  P = NOVO(); clearTimeout(tPulso); ajuda(); if (!ajudando) window.Motor?.desliga(); $('tela').hidden = false;
+  P = NOVO(); clearTimeout(tPulso); ajuda(); if (!ajudando) window.Motor?.desliga(); Voz.para(); if (Voz.aberto) Voz.fecha(); $('tela').hidden = false;
   const T = { entrar: ['Entrar', 'Entrar'], criar: ['Criar conta', 'Criar conta'], esqueci: ['Esqueci a senha', 'Mandar e-mail'], nova: ['Escolha uma senha nova', 'Salvar senha'] }[m];
   $('tela').innerHTML = `<div class="cx">${LOGO}<h1>${T[0]}</h1><p class="recado">${E(recado)}</p><form id="flog">${m === 'criar' ? '<label class="r">Seu nome<input class="c" name="nome" required maxlength="40" autocomplete="nickname"></label>' : ''}${m !== 'nova' ? '<label class="r">E-mail<input class="c" name="email" type="email" required autocomplete="email"></label>' : ''}${m !== 'esqueci' ? `<label class="r">Senha<input class="c" name="senha" type="password" required minlength="${m === 'entrar' ? 1 : 8}" autocomplete="${m === 'entrar' ? 'current' : 'new'}-password"></label>` : ''}<p class="er" role="alert" id="elog"></p><button class="b p">${T[1]}</button></form><div class="lin">${m === 'entrar' ? '<button class="link" data-l="criar">Ainda não tenho conta</button><button class="link" data-l="esqueci">Esqueci a senha</button>' : m !== 'nova' ? '<button class="link" data-l="entrar">Já tenho conta</button>' : ''}</div></div>`;
   $('tela').querySelectorAll('[data-l]').forEach(b => b.onclick = () => telaLogin(b.dataset.l));
@@ -327,7 +327,7 @@ function telaLogin(m = 'entrar', recado = '') {
 }
 async function projetos() {
   if (P.id && sujos().length && !P.salvando) await salva();
-  saiu(); P = NOVO(); clearTimeout(tPulso); ajuda(); if (!ajudando) window.Motor?.desliga(); $('tela').hidden = false; location.hash = '';
+  saiu(); P = NOVO(); clearTimeout(tPulso); ajuda(); if (!ajudando) window.Motor?.desliga(); Voz.para(); if (Voz.aberto) Voz.fecha(); $('tela').hidden = false; location.hash = '';
   const u = (await sb.auth.getSession()).data.session?.user; if (!u) return telaLogin(); eu = u.id;
   try { perfil = await rpc('eu', { meu_nome: u.user_metadata?.nome || u.email.split('@')[0] }); }
   catch (x) { $('tela').innerHTML = `<div class="cx">${LOGO}<p class="recado er">${E(traduz(x))}</p><div class="lin"><button class="b p" id="dn">Tentar de novo</button><button class="b" id="sair">Sair</button></div></div>`; $('dn').onclick = projetos; $('sair').onclick = sair; return; }
