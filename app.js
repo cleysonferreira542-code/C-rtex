@@ -290,7 +290,7 @@ async function pulsa() {
     if (JSON.stringify(velho?.niveis) !== JSON.stringify(e.niveis) && P.m === 'treinar') direita();
     if (!!velho?.treino !== !!e.treino || velho?.treino?.estado !== e.treino?.estado) { if (P.tt === 'tempo') esquerda(); } else pintaTreino();
     if (e.faltam.length || !e.partes.some(q => q.pronto)) P.conf = P.falha = null;
-    gente(); props(); est(); fontes(); tentaJuntar(); ajuda();
+    presenca(); buscaFotos(); gente(); props(); est(); fontes(); tentaJuntar(); ajuda();
   } catch (x) {
     if (P.id !== id) return; if (/Você não está nesse projeto/.test(x?.message)) { avisa('Esse projeto não está mais disponível para você.', 6000); return projetos(); }
     P.off = 1; est(); if (!P.e) throw x;
@@ -325,20 +325,20 @@ function telaLogin(m = 'entrar', recado = '') {
 }
 async function projetos() {
   if (P.id && sujos().length && !P.salvando) await salva();
-  P = NOVO(); clearTimeout(tPulso); ajuda(); $('jan').hidden = true; $('tela').hidden = false; location.hash = '';
+  saiu(); P = NOVO(); clearTimeout(tPulso); ajuda(); $('jan').hidden = true; $('tela').hidden = false; location.hash = '';
   const u = (await sb.auth.getSession()).data.session?.user; if (!u) return telaLogin(); eu = u.id;
   try { perfil = await rpc('eu', { meu_nome: u.user_metadata?.nome || u.email.split('@')[0] }); }
   catch (x) { $('tela').innerHTML = `<div class="cx">${LOGO}<p class="recado er">${E(traduz(x))}</p><div class="lin"><button class="b p" id="dn">Tentar de novo</button><button class="b" id="sair">Sair</button></div></div>`; $('dn').onclick = projetos; $('sair').onclick = sair; return; }
   const vivos = perfil.projetos.filter(p => !p.apagado_em), lixo = perfil.projetos.filter(p => p.apagado_em);
-  $('tela').innerHTML = `<div class="cx largo"><div class="lin e">${LOGO}<div class="lin"><button class="b s" id="mnome" title="Mudar meu nome">${E(perfil.nome)}</button><button class="b" id="sair">Sair</button></div></div><h1>${vivos.length ? 'Seus projetos' : 'Crie a sua IA'}</h1><div class="projs">${vivos.map(p => `<button data-ab="${p.id}"><b>${E(p.nome)}</b><span>${p.versao ? 'Versão ' + p.versao : 'Sem versão pronta'}</span><span class="m">${E(juntaNomes(p.gente))}</span></button>`).join('')}<button class="nv" id="cria">Criar projeto</button></div><form id="fconv" class="lin"><label class="r" style="flex:1 1 220px">Recebeu um convite?<input class="c" id="cod" placeholder="Código do convite" required autocomplete="off" maxlength="20"></label><button class="b" style="align-self:end">Entrar na equipe</button></form><p class="er" id="econv" role="alert"></p>${lixo.length ? `<h2>Lixeira</h2><div class="projs">${lixo.map(p => `<div><b>${E(p.nome)}</b><span class="m">Some de vez em ${Math.max(0, 30 - Math.floor((Date.now() - new Date(p.apagado_em)) / 864e5))} dias</span>${p.papel === 'dev' ? `<button class="b" data-re="${p.id}">Trazer de volta</button>` : ''}</div>`).join('')}</div>` : ''}</div>`;
+  $('tela').innerHTML = `<div class="cx largo"><div class="lin e">${LOGO}<div class="lin"><button class="b s" id="mnome" title="Meu perfil">${rosto(perfil.nome, perfil.foto, 28)}${E(perfil.nome)}</button><button class="b" id="sair">Sair</button></div></div><h1>${vivos.length ? 'Seus projetos' : 'Crie a sua IA'}</h1><div class="projs">${vivos.map(p => `<button data-ab="${p.id}"><b>${E(p.nome)}</b><span>${p.versao ? 'Versão ' + p.versao : 'Sem versão pronta'}</span><span class="m">${E(juntaNomes(p.gente))}</span></button>`).join('')}<button class="nv" id="cria">Criar projeto</button></div><form id="fconv" class="lin"><label class="r" style="flex:1 1 220px">Recebeu um convite?<input class="c" id="cod" placeholder="Código do convite" required autocomplete="off" maxlength="20"></label><button class="b" style="align-self:end">Entrar na equipe</button></form><p class="er" id="econv" role="alert"></p>${lixo.length ? `<h2>Lixeira</h2><div class="projs">${lixo.map(p => `<div><b>${E(p.nome)}</b><span class="m">Some de vez em ${Math.max(0, 30 - Math.floor((Date.now() - new Date(p.apagado_em)) / 864e5))} dias</span>${p.papel === 'dev' ? `<button class="b" data-re="${p.id}">Trazer de volta</button>` : ''}</div>`).join('')}</div>` : ''}</div>`;
   $('sair').onclick = sair;
   $('tela').querySelectorAll('[data-ab]').forEach(b => b.onclick = () => abreProjeto(b.dataset.ab));
   $('tela').querySelectorAll('[data-re]').forEach(b => b.onclick = async () => { try { await rpc('restaurar', { p: b.dataset.re }); projetos(); } catch (x) { avisa(traduz(x)); } });
   $('cria').onclick = () => { dlg(`<form id="fproj"><h2>Novo projeto</h2><label class="r">Nome da IA<input class="c" id="pn" required maxlength="40" autocomplete="off" placeholder="Jarvis"></label><p class="er" id="eproj" role="alert"></p><div class="fimd">${FECHA}<button class="b p">Criar</button></div></form>`); $('fproj').onsubmit = async e => { e.preventDefault(); e.submitter && (e.submitter.disabled = true); try { const id = await rpc('criar_projeto', { nome: $('pn').value }); D.close(); abreProjeto(id); } catch (x) { $('eproj').textContent = traduz(x); e.submitter && (e.submitter.disabled = false); } }; };
-  $('mnome').onclick = () => { dlg(`<form id="fnome"><h2>Meu nome</h2><label class="r">Como a equipe vê você<input class="c" id="nn" required maxlength="40" value="${E(perfil.nome)}"></label><div class="fimd">${FECHA}<button class="b p">Salvar</button></div></form>`); $('fnome').onsubmit = async e => { e.preventDefault(); try { await rpc('mudar_nome', { novo: $('nn').value }); D.close(); projetos(); } catch (x) { avisa(traduz(x)); } }; };
+  $('mnome').onclick = () => meuPerfil(projetos);
   $('fconv').onsubmit = async e => { e.preventDefault(); try { abreProjeto(await rpc('entrar', { codigo: $('cod').value })); } catch (x) { $('econv').textContent = traduz(x); } };
 }
-async function sair() { if (P.id && sujos().length && !await salva()) return; await sb.auth.signOut(); telaLogin(); }
+async function sair() { if (P.id && sujos().length && !await salva()) return; await saiu(); await sb.auth.signOut(); telaLogin(); }
 async function abreProjeto(id) {
   $('tela').hidden = false; $('tela').innerHTML = `<div class="cx">${LOGO}<p class="m">Abrindo os arquivos...</p></div>`; P = NOVO(); P.id = id; const p = P;
   try {

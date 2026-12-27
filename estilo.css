@@ -91,3 +91,7 @@ dialog.g{width:min(920px,calc(100vw - 24px))}.lista{display:grid;max-height:46vh
 .escolhas{display:grid;gap:9px}.escolhas .b{display:grid;justify-items:start;gap:2px;padding:12px 14px;white-space:normal;text-align:left}.escolhas .b span{font-weight:400;color:var(--m)}.escolhas .b.p span{color:#fff}
 body[data-papel=visitante] :is(#salvar,#terminei,#anexar,[data-m=treinar]),body[data-papel=ajudante] #anexar{display:none}
 @media(max-width:700px){header .meio #terminei{min-width:max-content}}
+.rosto{position:relative;display:inline-grid;place-items:center;flex:none;width:var(--t);height:var(--t);border-radius:50%;color:#fff;font-weight:700;font-size:calc(var(--t)*.44);line-height:1;vertical-align:middle}.rosto img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}.rosto i{font-style:normal}
+.rosto.on::after{content:"";position:absolute;right:-1px;bottom:-1px;width:max(8px,calc(var(--t)*.28));height:max(8px,calc(var(--t)*.28));border-radius:50%;background:var(--ok);border:2px solid var(--f2)}.rosto.off img,.rosto.off i{opacity:.45}.rosto.off{filter:saturate(.35)}
+.gente{gap:5px;align-items:center}.gente em{font-style:normal;color:var(--m);font-weight:600}.nm{display:flex;align-items:center;gap:8px}.quem>div{align-items:center}
+.perf{display:grid;gap:12px;justify-items:center}#pfk{border-radius:50%;cursor:grab;touch-action:none;box-shadow:0 0 0 2px var(--az)}#pfk:active{cursor:grabbing}.perf .r{width:240px}
