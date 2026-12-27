@@ -28,6 +28,13 @@ const Voz = (() => {
     if (!emb) { await traz([h], true); conta({ fase: 'copiando' }); const pcm = await amostra(deB64(P.textos.get(h).t)); if (pcm.length < 48000) throw new Error('cx:A gravação é curta demais para copiar a voz.'); emb = await pede('codifica', { pcm }, [pcm.buffer]); await bd.poe((forte() ? 'voz2f:' : 'voz2:') + h, emb); }
     await pede('voz', { ref: h, emb }); conta({ fase: '' }); return h;
   }
+  // tira o estalo solto antes da primeira palavra e o silêncio sobrando, e começa e termina suave
+  function limpaPontas(x) {
+    const Q = 240, n = Math.floor(x.length / Q), e = new Float32Array(n); let topo = 0; for (let i = 0; i < n; i++) { let v = 0; for (let j = i * Q; j < (i + 1) * Q; j++) v += x[j] * x[j]; e[i] = v / Q; topo = Math.max(topo, e[i]); } if (!topo) return x;
+    const piso = topo / 3162, tr = []; for (let i = 0; i < n; i++) if (e[i] > piso) { const u = tr.at(-1); if (u && i - u[1] <= 5) u[1] = i; else tr.push([i, i]); } if (!tr.length) return x;
+    if (tr.length > 1 && tr[0][0] < 40 && tr[0][1] - tr[0][0] < 12 && tr[1][0] - tr[0][1] > 6) tr.shift(); // curto demais para ser palavra, e separado da fala
+    const a = Math.max(0, tr[0][0] - 3) * Q, b = Math.min(x.length, (tr.at(-1)[1] + 9) * Q), y = x.slice(a, b), F = Math.min(360, y.length >> 2); for (let i = 0; i < F; i++) { y[i] *= i / F; y[y.length - 1 - i] *= i / F; } return y;
+  }
   const buffer = (pcm, t) => { const b = ctx.createBuffer(1, pcm.length, 24000); b.copyToChannel(pcm, 0); const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(t); tocando.push(s); s.onended = () => tocando = tocando.filter(z => z !== s); return b.duration; };
   // ---- cada fala é gerada uma vez, guardada, e toca na hora quando a pessoa clica
   const chave = (texto, arq) => arq + '\n' + (P.W.get(arq)?.h || P.W.get(arq)?.t?.length) + '\n' + texto;
@@ -37,7 +44,7 @@ const Voz = (() => {
     const g = { fr: frases(texto), sons: [], fim: 0, morto: 0, erro: null, ouve: new Set(), avisa() { for (const f of [...g.ouve]) f(g); } }; falas.set(k, g); while (falas.size > 8) { const [v, x] = falas.entries().next().value; x.morto = 1; falas.delete(v); }
     fila = fila.then(async () => {
       if (g.morto) return; try {
-        const ref = await prepara(arq); for (const f of g.fr) { if (g.morto) return; const r = await pede('fala', { ref, texto: f }); if (g.morto) return; if (!r.pcm.length || !Number.isFinite(r.pcm[r.pcm.length >> 1])) throw new Error('A voz saiu vazia.'); g.sons.push(r.pcm); const v = r.pcm.length / 24 / Math.max(1, r.ms); ritmo = ritmo ? ritmo * .6 + v * .4 : v; g.avisa(); }
+        const ref = await prepara(arq); for (const f of g.fr) { if (g.morto) return; const r = await pede('fala', { ref, texto: f }); if (g.morto) return; if (!r.pcm.length || !Number.isFinite(r.pcm[r.pcm.length >> 1])) throw new Error('A voz saiu vazia.'); g.sons.push(limpaPontas(r.pcm)); const v = r.pcm.length / 24 / Math.max(1, r.ms); ritmo = ritmo ? ritmo * .6 + v * .4 : v; g.avisa(); }
         g.fim = 1;
       } catch (x) { g.erro = x; if (falas.get(k) === g) falas.delete(k); } g.avisa();
     }); return g;
@@ -59,7 +66,7 @@ const Voz = (() => {
   function solta() { largaTudo(); if (pronto && w) pede('para').catch(() => 0); } // uma pergunta nova não espera a fala antiga ficar pronta
   function esquece(arq) { for (const [k, g] of falas) if (k.startsWith(arq + '\n')) { g.morto = 1; falas.delete(k); } }
   const aquece = arq => { fila = fila.then(() => prepara(arq)).catch(() => 0); };
-  return { fala, para, fecha, prepara, gera, podeTocar, solta, aquece, esquece, forte, baixada: () => !!loc.le('baixou-voz' + (forte() ? '2' : '')), estado: (t, a) => falas.get(chave(t, a)), get situacao() { return situacao; }, get aberto() { return !!w; } };
+  return { limpaPontas, fala, para, fecha, prepara, gera, podeTocar, solta, aquece, esquece, forte, baixada: () => !!loc.le('baixou-voz' + (forte() ? '2' : '')), estado: (t, a) => falas.get(chave(t, a)), get situacao() { return situacao; }, get aberto() { return !!w; } };
 })();
 
 /* ---- o modelo lê o que está escrito: números, símbolos e abreviações viram palavras ---- */
