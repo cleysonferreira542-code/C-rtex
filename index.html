@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: https://rcatompnkqiezpldqkcj.supabase.co https://huggingface.co https://*.huggingface.co https://*.hf.co https://pt.wikipedia.org https://pt.wikibooks.org; img-src 'self' data: blob:; media-src data: blob:; style-src 'self' 'unsafe-inline'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="description" content="Cortex: crie, treine e teste a sua IA com a sua equipe.">
+<meta name="theme-color" content="#282d37">
+<title>Cortex</title>
+<link rel="icon" type="image/svg+xml" href="icone.svg">
+<link rel="icon" type="image/png" sizes="64x64" href="icone.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="tela"><p class="m">Abrindo o Cortex...</p></div>
+<header>
+ <button class="marca" id="inicio" title="Meus projetos" style="border:0;background:none;padding:0"><svg viewBox="0 0 32 32" fill="none" stroke="#4a9eff" stroke-width="2.600" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l11 6.500v13L16 29 5 22.500v-13z"/><path d="M16 11v10M11.500 13.500l9 5M20.500 13.500l-9 5" stroke="#e8ecf3" stroke-linecap="round"/></svg><h1 style="font-size:17px">Cortex</h1></button>
+ <div class="seg" id="modos" role="group" aria-label="Modo"><button data-m="criar">Criar</button><button data-m="treinar">Treinar</button></div>
+ <div class="meio"><button class="b" id="salvar" title="Ctrl + S"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg>Só salvar</button><button class="b" id="terminei"><svg viewBox="0 0 24 24" style="color:var(--ok)"><path d="M4 12.500l5 5L20 6.500"/></svg>Salvar e terminei</button><button class="b p" id="testar"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>Testar</button><button class="b" id="parar" disabled><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z" fill="currentColor"/></svg>Parar</button></div>
+ <button class="b" id="baixar" aria-label="Baixar tudo"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Baixar tudo</span></button>
+ <button class="b" id="anexar" aria-label="Anexar ao servidor"><svg viewBox="0 0 24 24"><path d="M4 5h16v6H4zM4 14h16v5H4zM8 8h.01M8 16.500h.01"/></svg><span>Anexar</span></button>
+ <button class="b s" id="equipe" aria-label="Equipe do projeto"><span class="gente" id="gente"></span></button>
+</header>
+<main data-v="ed">
+<section id="arq"><div class="h"><h2 id="prjn">Arquivos</h2><span class="lin" style="gap:0;flex-wrap:nowrap"><button class="b s" id="subir" aria-label="Subir arquivos" title="Subir arquivos"><svg viewBox="0 0 24 24"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"/></svg></button><button class="b s" id="novo" aria-label="Novo arquivo" title="Novo arquivo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></span></div><div id="arv"></div></section>
+<section id="edi"><div id="abas"></div><div id="fer" class="lin"></div><div id="mid" hidden></div><div id="vazio" hidden></div><div id="corpo"><div id="ed"></div><div id="ver" hidden></div></div></section>
+<section id="prop"><div class="h"><h2>Projeto</h2></div><div class="d" id="props"></div></section>
+<section id="con"><div class="h" role="group" aria-label="Painel de baixo"><button data-c="saida">Console</button><button data-c="testes">Testes</button><button data-c="reg">Registro</button><button class="b" id="rodar" style="margin-left:auto;min-height:30px;border:1px solid var(--l);color:var(--t)">Rodar testes</button></div><div id="saida" role="log"></div></section>
+</main>
+<div id="tr"><section><div class="d" id="tresq"></div></section><section><div class="d" id="trdir"></div></section></div>
+<footer><nav id="mob" aria-label="Painéis"><button class="b" data-v="arq">Arquivos</button><button class="b" data-v="ed">Editor</button><button class="b" data-v="prop">Projeto</button><button class="b" data-v="con">Console</button></nav><span id="est"></span><span id="uso"></span><span class="fim" id="aviso"></span></footer>
+<dialog id="dlg"></dialog><input type="file" id="fdir" multiple webkitdirectory hidden><input type="file" id="farq" multiple hidden><input type="file" id="fvozes" accept=".mp3,audio/mpeg" multiple hidden>
+<div id="jan" role="dialog" aria-label="IA em teste" hidden><div id="jh"><b id="jt"></b><select id="jq" aria-label="O que testar"></select><button id="jvoz">Vozes</button><button id="jx" aria-label="Fechar">×</button></div><div id="motor"></div><div id="papo" role="log"></div><form id="fala" class="lin" style="padding:8px;flex-wrap:nowrap"><input class="c" id="perg" placeholder="Fale com a IA" aria-label="Mensagem" autocomplete="off"><button class="b p">Enviar</button></form></div>
+<div id="avisos" role="status"></div>
+<noscript>O Cortex precisa do JavaScript ligado.</noscript>
+<script src="supabase.js"></script>
+<script src="fflate.js"></script>
+<script src="acorn.js"></script>
+<script src="editor.js"></script>
+<script src="app.js"></script>
+<script src="telas.js"></script>
+<script type="module" src="motor.js"></script>
+</body>
+</html>
