@@ -59,6 +59,7 @@ const bd = (() => {
 const D = $('dlg'); let dlgFim = null;
 function dlg(h, grande) { D.className = grande ? 'g' : ''; D.innerHTML = h; if (!D.open) D.showModal(); }
 const FECHA = '<button class="b" type="button" data-fecha>Fechar</button>', G = '<div style="display:grid;gap:13px">';
+D.addEventListener('click', e => { if (e.target === D && !D.querySelector('form')) D.close(); }); // clicar fora fecha
 D.addEventListener('close', () => { const f = dlgFim; dlgFim = null; f?.(null); });
 function pergunta(titulo, texto, sim) {
   return new Promise(r => { if (D.open) D.close(); dlgFim = r; dlg(`${G}<h2>${E(titulo)}</h2><p class="m">${E(texto)}</p><div class="fimd"><button class="b" data-fecha>Cancelar</button><button class="b p" id="dsim">${E(sim)}</button></div></div>`); $('dsim').onclick = () => { dlgFim = null; D.close(); r(true); }; });

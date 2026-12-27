@@ -7,7 +7,6 @@ const Voz = (() => {
   const pede = (f, d, tr) => new Promise((ok, x) => { espera.set(++n, [ok, x]); w.postMessage({ id: n, f, d }, tr || []); });
   function fecha(m = 'A voz foi desligada.') { w?.terminate(); w = null; pronto = null; for (const [, x] of espera.values()) x(new Error(m)); espera.clear(); conta({ fase: '' }); }
   async function abre() {
-    if (!loc.le('baixou-voz') && !await pergunta('Baixar o programa de voz?', 'São uns 180 MB, uma vez só. Ele roda neste PC: a gravação não vai para nenhum site de voz. Enquanto fala, usa até metade do processador.', 'Baixar')) throw new Error('cx:Sem baixar o programa de voz, não dá para falar com a voz clonada.');
     return pronto ??= (async () => {
       w = new Worker('voz-motor.js', { type: 'module' }); w.onerror = e => { e.preventDefault(); fecha('O programa de voz não abriu.'); };
       w.onmessage = ({ data: m }) => { if (m.t === 'passo') return conta({ fase: m.cache ? 'abrindo' : 'baixando', pct: m.pct }); const e = espera.get(m.id); espera.delete(m.id); if (e) m.erro ? e[1](new Error(m.erro)) : e[0](m.r); };
