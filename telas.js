@@ -8,12 +8,12 @@ const ico = f => { const c = COD.test(f), j = /\.jsonl?$/.test(f), a = BIN.test(
 const svg = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
 /* ================= as áreas: cada uma é uma tela ================= */
-const AREAS = { criar: ['Arquivos', 'Pastas, código e textos da IA', 'M3 6h6l2 3h10v10H3z'], vozes: ['Vozes', 'Gravações, análise e criar voz', 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3'], treinar: ['Treinar', 'Ensinar, aprovar rascunhos e prova', 'M12 5L2 10l10 5 10-5zM6 12.500V17c3 2.500 9 2.500 12 0v-4.500'], testar: ['Testar', 'Conversar com a IA e ensinar falando', 'M4 5h16v11H9l-5 4z'] };
-const naArea = (x, a) => x.online && x.u !== eu && (a === 'criar' ? /^(mexendo em|vendo .*\.)|^nos arquivos/ : a === 'vozes' ? /^nas vozes/ : a === 'treinar' ? /^na tela de treinar/ : /^testando/).test(x.fazendo);
+const AREAS = { criar: ['Arquivos', 'Pastas, código e textos da IA', 'M3 6h6l2 3h10v10H3z'], vozes: ['Vozes', 'Gravações, análise e criar voz', 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3'], treinar: ['Treinar', 'Ensinar, aprovar rascunhos e prova', 'M12 5L2 10l10 5 10-5zM6 12.500V17c3 2.500 9 2.500 12 0v-4.500'], testar: ['Testar', 'Conversar com a IA e ensinar falando', 'M4 5h16v11H9l-5 4z'], opinioes: ['Opiniões', 'O joinha e o não gostei de quem usa', 'M7 11v9H4v-9zM7 11l4-8a2.500 2.500 0 0 1 2.500 3L13 9h5.500a2 2 0 0 1 2 2.400l-1.300 7A2 2 0 0 1 17.200 20H7'] };
+const naArea = (x, a) => x.online && x.u !== eu && (a === 'criar' ? /^(mexendo em|vendo .*\.)|^nos arquivos/ : a === 'vozes' ? /^nas vozes/ : a === 'opinioes' ? /^lendo as opini/ : a === 'treinar' ? /^na tela de treinar/ : /^testando/).test(x.fazendo);
 function areas() {
   if (P.m !== 'areas' || !P.e) return; const e = P.e, n = sujos().length, tr = e.treino, ou = e.treinos.filter(t => t.por !== eu), vz = [...P.W.keys()].filter(x => /^vozes-clonadas\/.+\.mp3$/.test(x)).length;
-  const st = { criar: plural(P.W.size, 'arquivo', 'arquivos') + (n ? `, ${n} sem salvar` : ''), vozes: plural(vz, 'gravação', 'gravações'), treinar: tr ? `Seu treino: ${tr.assunto}` : ou.length ? `${juntaNomes(ou.map(t => nome(t.por)))} treinando` : e.rascunhos.length ? plural(e.rascunhos.length, 'rascunho para aprovar', 'rascunhos para aprovar') : 'Nenhum treino agora', testar: e.versao ? 'Versão ' + e.versao + ' pronta' : 'Sem versão pronta ainda' };
-  const h = `<div class="dentro"><div><h2>${E(e.nome)}</h2><p class="m">Clique na área em que você vai mexer.</p></div>${P.conf || P.falha ? `<div class="cx-aviso ${P.falha ? 'ruim' : ''}"><p>${P.falha ? 'As partes juntas não passaram nos testes.' : 'Dois mexeram no mesmo lugar.'} Entre em Arquivos para resolver.</p></div>` : ''}<div class="cartoes">${Object.entries(AREAS).filter(([k]) => edita() || k !== 'treinar').map(([k, a]) => `<button data-m="${k}">${svg(a[2]).replace('class="i"', '')}<b>${a[0]}</b><span class="m">${a[1]}</span><span class="la"><span>${E(st[k])}</span><span>${e.equipe.filter(x => naArea(x, k)).map(x => `<span title="${E(x.nome)}">${rostoDe(x, 30)}</span>`).join('')}</span></span></button>`).join('')}</div></div>`;
+  const st = { criar: plural(P.W.size, 'arquivo', 'arquivos') + (n ? `, ${n} sem salvar` : ''), vozes: plural(vz, 'gravação', 'gravações'), treinar: tr ? `Seu treino: ${tr.assunto}` : ou.length ? `${juntaNomes(ou.map(t => nome(t.por)))} treinando` : e.rascunhos.length ? plural(e.rascunhos.length, 'rascunho para aprovar', 'rascunhos para aprovar') : 'Nenhum treino agora', testar: e.versao ? 'Versão ' + e.versao + ' pronta' : 'Sem versão pronta ainda', opinioes: P.op?.total ? plural(P.op.total, 'opinião para ler', 'opiniões para ler') : P.op?.codigo ? 'Nenhuma nova' : 'Desligado' };
+  const h = `<div class="dentro"><div><h2>${E(e.nome)}</h2><p class="m">Clique na área em que você vai mexer.</p></div>${P.conf || P.falha ? `<div class="cx-aviso ${P.falha ? 'ruim' : ''}"><p>${P.falha ? 'As partes juntas não passaram nos testes.' : 'Dois mexeram no mesmo lugar.'} Entre em Arquivos para resolver.</p></div>` : ''}<div class="cartoes">${Object.entries(AREAS).filter(([k]) => k === 'opinioes' ? dev() : edita() || k !== 'treinar').map(([k, a]) => `<button data-m="${k}">${svg(a[2]).replace('class="i"', '')}<b>${a[0]}</b><span class="m">${a[1]}</span><span class="la"><span>${E(st[k])}</span><span>${e.equipe.filter(x => naArea(x, k)).map(x => `<span title="${E(x.nome)}">${rostoDe(x, 30)}</span>`).join('')}</span></span></button>`).join('')}</div></div>`;
   if (P.areasK !== h) { P.areasK = h; $('areas').innerHTML = h; }
 }
 const chTela = () => 'tela:' + eu + P.id;
@@ -184,7 +184,7 @@ const rosto = (n, foto, tam = 30, on) => `<span class="rosto${on === true ? ' on
 const fotoDe = u => u === eu ? perfil?.foto : P.fotos?.[u], rostoDe = (x, tam, pres = true) => rosto(x.nome, fotoDe(x.u), tam, pres ? x.u === eu || !!x.online : undefined);
 function visto(d) { if (!d) return 'ainda não abriu o projeto'; const x = new Date(d), h = x.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), dias = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5); return 'visto por último ' + (dias <= 0 ? 'hoje às ' + h : dias === 1 ? 'ontem às ' + h : 'em ' + x.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })); }
 const faz = x => x.u === eu ? 'online' : x.online ? 'online, ' + x.fazendo : visto(x.visto);
-const fazendo = () => ({ areas: 'escolhendo a área', testar: 'testando a IA', treinar: 'na tela de treinar', vozes: 'nas vozes' })[P.m] || (P.at && P.W.has(P.at) ? (edita() ? 'mexendo em ' : 'vendo ') + P.at.split('/').pop().slice(0, 50) : 'nos arquivos');
+const fazendo = () => ({ areas: 'escolhendo a área', testar: 'testando a IA', treinar: 'na tela de treinar', vozes: 'nas vozes', opinioes: 'lendo as opiniões' })[P.m] || (P.at && P.W.has(P.at) ? (edita() ? 'mexendo em ' : 'vendo ') + P.at.split('/').pop().slice(0, 50) : 'nos arquivos');
 function presenca() { const f = fazendo(), a = Date.now(); if (P.presF === f && a - (P.presT || 0) < 25000) return; P.presF = f; P.presT = a; rpc('presenca', { p: P.id, agora: f }).catch(() => 0); }
 const saiu = () => P.id && P.e ? rpc('presenca', { p: P.id, agora: '' }).catch(() => 0) : 0;
 async function buscaFotos() { const p = P, k = p.e.equipe.map(x => x.u + (x.foto || '')).join(); if (p.fotosK === k) return; p.fotosK = k; try { p.fotos = await rpc('fotos', { p: p.id }); if (P === p) { gente(); P.propsK = ''; props(); } } catch { p.fotosK = ''; } }
@@ -227,7 +227,7 @@ function est() {
   $('salvar').disabled = !edita() || P.salvando || !n; $('terminei').disabled = !edita() || P.salvando; $('testar').disabled = $('rodar').disabled = $('baixar').disabled = !P.W.size && !P.e?.versao;
   document.body.dataset.m = P.m; if (P.e) document.body.dataset.papel = papel(); $('aqui').textContent = AREAS[P.m]?.[0] || '';
 }
-function modo(m) { P.m = m; est(); lembraTela(); if (m === 'treinar') { esquerda(); direita(); } if (m === 'areas') areas(); if (m === 'vozes') vozes(); if (m === 'testar') liga(); if (P.e) { presenca(); pulso(); } }
+function modo(m) { P.m = m; est(); lembraTela(); if (m === 'treinar') { esquerda(); direita(); } if (m === 'areas') { areas(); pegaOpinioes(); } if (m === 'opinioes') { opinioes(); pegaOpinioes(); } if (m === 'vozes') vozes(); if (m === 'testar') liga(); if (P.e) { presenca(); pulso(); } }
 function tudo() { arv(); abas(); ed(); props(); con(); est(); gente(); fontes(); if (P.m === 'treinar') { esquerda(); direita(); } areas(); if (P.m === 'vozes') vozes(); }
 
 /* ================= IA: contexto e motor ================= */
@@ -372,6 +372,35 @@ $('perg').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isCompos
 $('perg').oninput = e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(130, e.target.scrollHeight + 2) + 'px'; };
 $('alto').onchange = e => { loc.poe('alto', e.target.checked ? '1' : '0'); if (e.target.checked) dizVoz('Oi! Agora eu falo em voz alta.'); else Voz.para(); };
 $('fala').querySelector('button').onclick = e => { if (P.sinal) { e.preventDefault(); P.sinal.abort(); } };
+
+/* ================= opiniões: o joinha e o não gostei que chegam do Jarvis ================= */
+const F_OP = 'opinioes/ajustes.json';
+async function pegaOpinioes() {
+  if (!dev()) return; const p = P; try { const r = await rpc('opinioes_ler', { p: p.id }); if (P !== p) return; p.op = r; p.opErro = ''; } catch (x) { if (P !== p) return; p.opErro = /could not find|schema cache/i.test(x?.message) ? 'Falta rodar o SQL das opiniões no Supabase.' : traduz(x); }
+  if (P.m === 'opinioes' && !$('opc').contains(document.activeElement?.closest?.('textarea'))) opinioes(); areas();
+}
+const codigoNosArquivos = () => { try { return JSON.parse(P.W.get(F_OP)?.t || '{}').codigo || ''; } catch { return ''; } };
+function opinioes() {
+  if (P.m !== 'opinioes' || !P.e) return; const o = P.op; let h = '<div class="lin e"><h2>Opiniões</h2><button class="b" id="opr">Atualizar</button></div>';
+  if (P.opErro) h += `<p class="recado er">${E(P.opErro)}</p>`; else if (!o) h += '<p class="m">Carregando...</p>';
+  else {
+    const no = o.codigo && codigoNosArquivos() === o.codigo;
+    h += !o.codigo ? `<div class="card"><b>Ainda está desligado</b><span class="m">Ligue para o joinha e o não gostei do ${E(P.e.nome)} chegarem aqui. Vem só a pergunta, a resposta e o comentário de quem aceitar enviar.</span><div><button class="b p" id="opl">Ligar</button></div></div>` : no ? `<div class="lin e"><p class="m">Ligado. As opiniões chegam aqui quando alguém usa o ${E(P.e.nome)} instalado com esta versão.</p><button class="b" id="opd">Desligar</button></div>` : `<div class="card"><b>Falta colocar nos arquivos</b><span class="m">O ${E(P.e.nome)} precisa do código deste projeto para saber para onde mandar.</span><div><button class="b p" id="opl">Colocar nos arquivos</button></div></div>`;
+    h += o.lista.length ? `<div class="ops">${o.lista.map(x => `<div class="op"><div class="lin e"><span class="lin ${x.gostou ? 'cor-ok' : 'cor-er'}">${svg(x.gostou ? IA_.bom : IA_.ruim)}<b>${x.gostou ? 'Gostou' : 'Não gostou'}</b></span><span class="m">${E(quando(x.quando))}</span></div><p><b>Perguntou:</b> ${E(x.pergunta)}</p><p class="opt"><b>${E(P.e.nome)} respondeu:</b> ${E(x.resposta)}</p>${x.comentario ? `<p><b>Comentou:</b> ${E(x.comentario)}</p>` : ''}${x.gostou ? '' : `<label class="r">Como é para responder<textarea class="c" rows="2" maxlength="600" data-ot="${x.id}">${E(x.comentario)}</textarea></label>`}<div class="lin"><button class="b p" data-oe="${x.id}">${x.gostou ? 'Guardar como bom exemplo' : 'Ensinar'}</button><button class="b" data-of="${x.id}">Jogar fora</button></div></div>`).join('')}</div>${o.total > o.lista.length ? `<p class="m">Mostrando as ${o.lista.length} mais novas de ${o.total}.</p>` : ''}` : o.codigo ? '<p class="m">Nenhuma opinião por enquanto.</p>' : '';
+  }
+  $('opc').innerHTML = h; $('opr').onclick = pegaOpinioes;
+  const liga = async () => { try { const c = await rpc('opinioes_ligar', { p: P.id, ligar: true }); let j = {}; try { j = JSON.parse(P.W.get(F_OP)?.t || '{}'); } catch { /* arquivo com erro: faz de novo */ } P.W.set(F_OP, { t: JSON.stringify({ equipe: 'a equipe do ' + P.e.nome, ...j, endereco: URL_BANCO, chave_publica: CHAVE_PUBLICA, codigo: c }, null, 2) + '\n' }); mexeu(); await salva(false, true); await pegaOpinioes(); avisa('Ligado! Falta só salvar e terminar a sua parte.', 5000); } catch (x) { avisa(traduz(x), 5000); } };
+  if ($('opl')) $('opl').onclick = liga; if ($('opd')) $('opd').onclick = async () => { if (!await pergunta('Desligar as opiniões?', 'As cópias já instaladas param de enviar para cá. O que já chegou continua aqui.', 'Desligar')) return; try { await rpc('opinioes_ligar', { p: P.id, ligar: false }); await pegaOpinioes(); } catch (x) { avisa(traduz(x), 5000); } };
+}
+async function fimOpiniao(id, ensina) {
+  const x = P.op?.lista.find(q => q.id === id); if (!x) return;
+  if (ensina) {
+    const certo = limpa((x.gostou ? x.resposta : document.querySelector(`[data-ot="${id}"]`)?.value || '').trim()), q = x.pergunta.trim().replace(/[?!.\s]+$/, ''); if (!certo) return avisa('Escreva como é para responder'); if (SEGREDO.test(certo + x.pergunta)) return avisa('Isso parece uma chave secreta. Não vou guardar.', 5000);
+    if (!x.gostou && q.length <= 90) { const j = leRespostas(P.W), k = limpa('perguntar ' + q); if (!j) return avisa('O arquivo respostas.json está com erro. Arrume ele em Arquivos.', 5000); P.W.set(F_RESP, { t: JSON.stringify([...j.filter(r => sa(r.quando) !== sa(k)), { quando: k, dizer: certo }], null, 2) + '\n' }); }
+    trocaExemplo('', limpa(linhaEx(x.pergunta, certo)));
+  }
+  try { await rpc('opiniao_fim', { p: P.id, qual: id }); P.op.lista = P.op.lista.filter(q => q.id !== id); P.op.total--; opinioes(); avisa(ensina ? 'Ensinado!' : 'Jogado fora'); } catch (e) { avisa(traduz(e), 5000); }
+}
 
 /* ================= vozes ================= */
 /* Toda gravação passa por aqui: confere se é MP3 de verdade e mede duração, volume, silêncio, chiado e estouro. */
@@ -518,7 +547,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if ('fecha' in d) D.close(); if (!P.id) return;
   if (d.a === 'pasta' || d.a === 'novo') { if (D.open) D.close(); if (P.m !== 'criar') modo('criar'); if (d.a === 'novo') novoArquivo(); else $('fdir').click(); } if (d.a === 'comeco') { if (D.open) D.close(); comeco(); }
   if (d.m) modo(d.m); if (d.lg) guardaLicao(+d.lg); if (d.lm) { P.chat[d.lm].l.muda = 1; papo(); } if (d.ln) { const m = P.chat[d.ln], i = P.chat.indexOf(m); m.l.fim = 1; m.t = 'Beleza, não guardei.'; papo(); const q = P.chat[i - 1]?.t; if (q && !P.sinal) responde(q); } if (d.fala) dizVoz(P.chat[d.fala].t).finally(botoesDeFala); if (d.copia) navigator.clipboard.writeText(P.chat[d.copia].t).then(() => avisa('Copiado'), () => avisa('Este navegador não deixou copiar.')); if (d.nova && !P.sinal) { const m = P.chat[d.nova]; Voz.para(); P.chat.splice(+d.nova, 1); responde(m.p, 1); }
-  if (d.gosto) gosto(+d.gosto, 1); if (d.desgosto) gosto(+d.desgosto, -1); if (d.corn) { P.chat[d.corn].corrige = 0; papo(); } if (d.sug) { $('perg').value = d.sug; $('fala').requestSubmit(); } if (d.esq) esquece(d.esq); if (d.tt) { P.tt = d.tt; esquerda(); } if (d.f) abre(d.f); if (d.p != null) { P.fech[d.p] = !P.fech[d.p]; arv(); }
+  if (d.oe) fimOpiniao(+d.oe, true); if (d.of) fimOpiniao(+d.of, false); if (d.gosto) gosto(+d.gosto, 1); if (d.desgosto) gosto(+d.desgosto, -1); if (d.corn) { P.chat[d.corn].corrige = 0; papo(); } if (d.sug) { $('perg').value = d.sug; $('fala').requestSubmit(); } if (d.esq) esquece(d.esq); if (d.tt) { P.tt = d.tt; esquerda(); } if (d.f) abre(d.f); if (d.p != null) { P.fech[d.p] = !P.fech[d.p]; arv(); }
   if (d.x) { P.abas = P.abas.filter(x => x !== d.x); if (P.at === d.x) P.at = P.abas.at(-1) || ''; arv(); abas(); ed(); } if (d.c) { P.con = d.c; con(); if (d.c === 'reg') registro(); } if (d.v) tela(d.v);
   if (d.ap) aprova(+d.ap); if (d.jo && await pergunta('Jogar o rascunho fora?', 'Ela não vai guardar isso. Não dá para desfazer.', 'Jogar fora')) { try { await rpc('rascunho_fim', { p: P.id, qual: +d.jo, aprovado: false }); await pulso(); } catch (x) { avisa(traduz(x)); } }
   if (d.nota && P.cmd && !P.cmd.n) { const c = P.cmd; c.n = d.nota; esquerda(); try { await rpc('nota', { p: P.id, assunto: c.a, nota: d.nota, pedido: c.p, resposta: c.r }); await pulso(); } catch (x) { c.n = ''; avisa(traduz(x)); esquerda(); } }

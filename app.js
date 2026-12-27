@@ -248,7 +248,7 @@ async function historico(aba = 'versoes') {
 }
 
 /* ================= backup e download ================= */
-async function zip(M) { await traz(Object.values(M), true); const z = {}; for (const [x, h] of Object.entries(M)) { const v = P.textos.get(h); z[x] = v.b ? [deB64(v.t), { level: 0 }] : fflate.strToU8(v.t); } return new Promise((r, x) => fflate.zip(z, { level: 6 }, (e, d) => e ? x(e) : r(d))); }
+async function zip(M) { await traz(Object.values(M), true); const z = {}; for (const [x, h] of Object.entries(M)) { const v = P.textos.get(h); z[x] = v.b ? [deB64(v.t), { level: 0 }] : fflate.strToU8(/\.(bat|cmd)$/i.test(x) ? v.t.replace(/\r?\n/g, '\r\n') : v.t); } /* o Windows só entende .bat com esta quebra de linha */ return new Promise((r, x) => fflate.zip(z, { level: 6 }, (e, d) => e ? x(e) : r(d))); }
 const partesNoBackup = new Map();
 async function backup(gesto) {
   const e = P.e, quem = e?.backup_com; if (!quem) return 'Salvo! Falta combinar quem guarda o backup.'; if (quem !== eu) return `Salvo! O backup de ${nome(quem)} atualiza quando ele abrir o Cortex.`;
